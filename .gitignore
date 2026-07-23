@@ -218,3 +218,7 @@ __marimo__/
 .streamlit/secrets.toml
 # Data Folders
 /data
+
+# Claude history
+.claude
+claude_history/
