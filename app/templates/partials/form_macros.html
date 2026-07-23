@@ -1,0 +1,11 @@
+{# Shared WTForms field renderer so every form template (listings, scenarios) looks the same
+   and error display doesn't get re-implemented per page. #}
+{% macro field(f) %}
+<div class="form-field">
+  {{ f.label }}
+  {{ f(**kwargs) }}
+  {% if f.errors %}
+  <p class="form-errors">{{ f.errors|join(' ') }}</p>
+  {% endif %}
+</div>
+{% endmacro %}

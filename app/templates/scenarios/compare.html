@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Compare scenarios · {{ listing.full_address }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Compare lender scenarios</h1>
+    <p>{{ listing.full_address }} &middot; ${{ "{:,.0f}".format(listing.list_price) }}</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('scenarios.new', listing_id=listing.id) }}">+ Add lender quote</a>
+</div>
+
+{% if benchmark %}
+<div class="card section stat-tile">
+  <div class="stat-label">National average 30yr fixed rate (FRED, as of {{ benchmark[1] }})</div>
+  <div class="stat-value">{{ "%.2f"|format(benchmark[0]) }}%</div>
+  <div class="stat-sub">Benchmark for context -- not a quote you can get.</div>
+</div>
+{% endif %}
+
+{% if summaries %}
+<div class="card">
+  <table>
+    <thead>
+      <tr>
+        <th>Scenario</th><th>Lender</th><th>Rate</th><th>Down payment</th>
+        <th>Monthly payment</th><th>Total interest</th><th>Cash to close</th><th>Effective APR</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for scenario, summary in summaries %}
+      <tr>
+        <td><a href="{{ url_for('scenarios.detail', listing_id=listing.id, scenario_id=scenario.id) }}">{{ scenario.label }}</a></td>
+        <td>{{ scenario.lender.name if scenario.lender else '—' }}</td>
+        <td>{{ scenario.interest_rate_pct }}%</td>
+        <td>${{ "{:,.0f}".format(scenario.down_payment) }}</td>
+        <td>${{ "{:,.0f}".format(summary.monthly_payment_total) }}</td>
+        <td>${{ "{:,.0f}".format(summary.total_interest_paid) }}</td>
+        <td>${{ "{:,.0f}".format(summary.cash_to_close_amount) }}</td>
+        <td>{{ "%.2f"|format(summary.effective_apr_pct) }}%</td>
+        <td><a href="{{ url_for('scenarios.edit', listing_id=listing.id, scenario_id=scenario.id) }}">Edit</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty-state">No lender quotes yet. <a href="{{ url_for('scenarios.new', listing_id=listing.id) }}">Add your first one</a>.</div>
+{% endif %}
+
+<p class="section"><a href="{{ url_for('listings.detail', listing_id=listing.id) }}">&larr; Back to listing</a></p>
+{% endblock %}

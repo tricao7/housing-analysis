@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Housing Market Monitor{% endblock %}</title>
+
+  <!-- Drop brand favicon files into app/static/img/brand/ -- these paths are placeholders
+       until real assets are provided; the <link> tags are safe to keep even if the files
+       don't exist yet (browsers just fall back to no favicon). -->
+  <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='img/brand/favicon.ico') }}">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/brand/favicon.png') }}">
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  {% include "partials/navbar.html" %}
+
+  <main class="page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  {% include "partials/footer.html" %}
+</body>
+</html>

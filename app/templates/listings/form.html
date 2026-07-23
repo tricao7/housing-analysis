@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}{{ 'Edit' if listing else 'Add' }} Listing · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit listing' if listing else 'Add a listing' }}</h1>
+</div>
+
+<form class="card" method="post">
+  {{ form.hidden_tag() }}
+
+  <div class="form-grid">
+    {{ forms.field(form.address_line1) }}
+    {{ forms.field(form.address_line2) }}
+    {{ forms.field(form.city) }}
+    {{ forms.field(form.state, maxlength=2, style="text-transform:uppercase") }}
+    {{ forms.field(form.postal_code) }}
+    {{ forms.field(form.list_price, step="1000") }}
+    {{ forms.field(form.region_id) }}
+    {{ forms.field(form.property_type, placeholder="Single Family, Condo, ...") }}
+    {{ forms.field(form.bedrooms) }}
+    {{ forms.field(form.bathrooms, step="0.5") }}
+    {{ forms.field(form.square_feet) }}
+    {{ forms.field(form.year_built) }}
+  </div>
+
+  <div class="form-field" style="margin-top:16px;">
+    {{ forms.field(form.notes, rows="4") }}
+  </div>
+
+  <div style="margin-top:20px; display:flex; gap:10px;">
+    <button class="btn btn-primary" type="submit">Save listing</button>
+    <a class="btn btn-secondary" href="{{ url_for('listings.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

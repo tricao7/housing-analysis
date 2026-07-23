@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ region.name }} investment score · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ region.name }}</h1>
+    <p>{{ region.region_level.value|capitalize }}{% if region.state_abbr %} · {{ region.state_abbr }}{% endif %}</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('markets.region_detail', region_id=region.id) }}">View market data</a>
+</div>
+
+{% if latest %}
+<div class="grid grid-cols-3 section">
+  <div class="card stat-tile">
+    <div class="stat-label">Investment score</div>
+    <div class="stat-value">{{ "%.0f"|format(latest.score) }} / 100</div>
+    <div class="stat-sub"><span class="badge badge-{{ latest.label.value }}">{{ latest.label.value|capitalize }}</span></div>
+  </div>
+  <div class="card stat-tile">
+    <div class="stat-label">Predicted 12-month appreciation</div>
+    <div class="stat-value">{{ "%.1f"|format(latest.predicted_appreciation_12mo * 100) }}%</div>
+    <div class="stat-sub">As of {{ latest.as_of_date }} · model {{ latest.model_version }}</div>
+  </div>
+  <div class="card stat-tile">
+    <div class="stat-label">Top contributing factors</div>
+    {% if latest.top_factors %}
+    <ul style="margin:6px 0 0; padding-left:18px;">
+      {% for factor in latest.top_factors[:5] %}
+      <li>{{ factor.feature }} ({{ "%.0f"|format(factor.contribution * 100) }}%)</li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <div class="stat-sub">—</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card section">
+  <p class="text-muted" style="margin:0;">
+    This score is a statistical estimate trained on ~25 years of historical Zillow data plus
+    FRED/Census indicators, evaluated against a naive trend-extension baseline before being
+    shipped (see <code>flask train-model</code> output). Treat it as one input among several,
+    not a guarantee -- housing markets are influenced by many factors this model doesn't see.
+  </p>
+</div>
+
+{% if history|length > 1 %}
+<div class="card section">
+  <h3>Score history</h3>
+  <table>
+    <thead><tr><th>As of</th><th>Score</th><th>Label</th><th>Predicted appreciation</th><th>Model</th></tr></thead>
+    <tbody>
+      {% for h in history %}
+      <tr>
+        <td>{{ h.as_of_date }}</td>
+        <td>{{ "%.0f"|format(h.score) }}</td>
+        <td><span class="badge badge-{{ h.label.value }}">{{ h.label.value|capitalize }}</span></td>
+        <td>{{ "%.1f"|format(h.predicted_appreciation_12mo * 100) }}%</td>
+        <td>{{ h.model_version }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% else %}
+<div class="card empty-state">
+  No score yet for this region. Run <code>flask train-model</code> then <code>flask score-regions</code> after ingesting market data.
+</div>
+{% endif %}
+{% endblock %}

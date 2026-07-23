@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Investment Scores · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Investment Scores</h1>
+    <p>Model-predicted 12-month home-price appreciation by region, ranked highest to lowest.</p>
+  </div>
+</div>
+
+{% if rows %}
+<div class="card">
+  <table>
+    <thead><tr><th>Region</th><th>Score</th><th>Label</th><th>Predicted 12mo appreciation</th><th>As of</th></tr></thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('investment.region_score', region_id=row.Region.id) }}">{{ row.Region.name }}</a></td>
+        <td>{{ "%.0f"|format(row.score) }}</td>
+        <td><span class="badge badge-{{ row.label.value }}">{{ row.label.value|capitalize }}</span></td>
+        <td>{{ "%.1f"|format(row.predicted_appreciation_12mo * 100) }}%</td>
+        <td>{{ row.as_of_date }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty-state">
+  No investment scores yet. After ingesting market data, run <code>flask train-model</code> and then <code>flask score-regions</code>.
+</div>
+{% endif %}
+{% endblock %}

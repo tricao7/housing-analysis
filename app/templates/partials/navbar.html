@@ -1,0 +1,15 @@
+<header class="navbar">
+  <a class="navbar-brand" href="{{ url_for('dashboard.index') }}">
+    <!-- Logo slot: drop a wordmark/icon into app/static/img/brand/logo.png and it renders
+         here automatically. Falls back to plain text until that file exists. -->
+    <img class="navbar-logo" src="{{ url_for('static', filename='img/brand/logo.png') }}" alt="" onerror="this.style.display='none'">
+    <span>Housing Market Monitor</span>
+  </a>
+
+  <nav class="navbar-links">
+    <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.blueprint == 'dashboard' else '' }}">Dashboard</a>
+    <a href="{{ url_for('markets.index') }}" class="{{ 'active' if request.blueprint == 'markets' else '' }}">Markets</a>
+    <a href="{{ url_for('investment.index') }}" class="{{ 'active' if request.blueprint == 'investment' else '' }}">Investment Scores</a>
+    <a href="{{ url_for('listings.index') }}" class="{{ 'active' if request.blueprint == 'listings' else '' }}">Listings</a>
+  </nav>
+</header>

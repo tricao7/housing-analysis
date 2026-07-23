@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Listings · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Listings</h1>
+    <p>Homes you're evaluating as potential purchases.</p>
+  </div>
+  <a class="btn btn-primary" href="{{ url_for('listings.new') }}">+ Add listing</a>
+</div>
+
+<div class="card">
+  {% if listings %}
+  <table>
+    <thead><tr><th>Address</th><th>List price</th><th>Beds/Baths</th><th>Region</th></tr></thead>
+    <tbody>
+      {% for listing in listings %}
+      <tr>
+        <td><a href="{{ url_for('listings.detail', listing_id=listing.id) }}">{{ listing.full_address }}</a></td>
+        <td>${{ "{:,.0f}".format(listing.list_price) }}</td>
+        <td>{{ listing.bedrooms or '—' }} bd / {{ listing.bathrooms or '—' }} ba</td>
+        <td>{% if listing.region %}<a href="{{ url_for('markets.region_detail', region_id=listing.region.id) }}">{{ listing.region.name }}</a>{% else %}—{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No listings yet. <a href="{{ url_for('listings.new') }}">Add your first one</a>.</div>
+  {% endif %}
+</div>
+{% endblock %}

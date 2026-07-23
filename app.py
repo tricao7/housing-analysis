@@ -1,10 +1,11 @@
+"""Local dev entrypoint: `python app.py` or `flask run`."""
+
 import os
-from datetime import datetime, timedelta
 
-from flask import Flask, g, render_template, request
+from app import create_app
 
-app = Flask(__name__)
+app = create_app()
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=app.config["DEBUG"])

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ scenario.label }} · {{ listing.full_address }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ scenario.label }}</h1>
+    <p>{{ listing.full_address }} &middot; {{ scenario.lender.name if scenario.lender else 'Lender not set' }}</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <a class="btn btn-secondary" href="{{ url_for('scenarios.edit', listing_id=listing.id, scenario_id=scenario.id) }}">Edit</a>
+    <form method="post" action="{{ url_for('scenarios.delete', listing_id=listing.id, scenario_id=scenario.id) }}" onsubmit="return confirm('Delete this scenario?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-cols-3 section">
+  <div class="card stat-tile"><div class="stat-label">Monthly payment (P&amp;I + PMI)</div><div class="stat-value">${{ "{:,.0f}".format(summary.monthly_payment_total) }}</div></div>
+  <div class="card stat-tile"><div class="stat-label">Effective APR</div><div class="stat-value">{{ "%.2f"|format(summary.effective_apr_pct) }}%</div>
+    {% if benchmark %}<div class="stat-sub">National avg: {{ "%.2f"|format(benchmark[0]) }}%</div>{% endif %}
+  </div>
+  <div class="card stat-tile"><div class="stat-label">Cash to close</div><div class="stat-value">${{ "{:,.0f}".format(summary.cash_to_close_amount) }}</div></div>
+</div>
+
+<div class="card section">
+  <h3>Breakdown</h3>
+  <table>
+    <tbody>
+      <tr><td>Loan amount</td><td>${{ "{:,.0f}".format(summary.loan_amount) }}</td></tr>
+      <tr><td>Principal &amp; interest</td><td>${{ "{:,.2f}".format(summary.monthly_principal_and_interest) }}/mo</td></tr>
+      <tr><td>PMI</td><td>${{ "{:,.2f}".format(summary.monthly_pmi) }}/mo{% if summary.monthly_pmi == 0 %} (LTV ≤ 80%){% endif %}</td></tr>
+      <tr><td>Total interest over {{ scenario.loan_term_years }} years</td><td>${{ "{:,.0f}".format(summary.total_interest_paid) }}</td></tr>
+      <tr><td>Points</td><td>{{ scenario.points }}</td></tr>
+      <tr><td>Lender fees</td><td>${{ "{:,.0f}".format(scenario.lender_fees) }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<p><a href="{{ url_for('scenarios.compare', listing_id=listing.id) }}">&larr; Back to comparison</a></p>
+{% endblock %}

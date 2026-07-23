@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ region.name }} · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ region.name }}</h1>
+    <p>{{ region.region_level.value|capitalize }}{% if region.state_abbr %} · {{ region.state_abbr }}{% endif %}</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('investment.region_score', region_id=region.id) }}">View investment score</a>
+</div>
+
+{% if latest_zhvi %}
+<div class="grid grid-cols-3 section">
+  <div class="card stat-tile">
+    <div class="stat-label">Latest Zillow Home Value Index</div>
+    <div class="stat-value">${{ "{:,.0f}".format(latest_zhvi) }}</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="section">
+  {% if series_by_key %}
+    {% for key, points in series_by_key.items() %}
+    {% set source, series_code = key.split(':', 1) %}
+    <div class="card section">
+      <h3>{{ series_code }} <span class="text-muted">({{ source }})</span></h3>
+      <div class="chart-wrap"><canvas id="chart-{{ loop.index }}"></canvas></div>
+    </div>
+    {% endfor %}
+  {% else %}
+  <div class="card empty-state">No market factor data for this region yet.</div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block head %}
+<script defer src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script defer>
+  document.addEventListener('DOMContentLoaded', () => {
+    const series = {{ series_by_key|tojson }};
+    Object.values(series).forEach((points, i) => {
+      renderTimeSeriesChart(`chart-${i + 1}`, {
+        labels: points.map((p) => p[0]),
+        datasets: [{ label: '', data: points.map((p) => p[1]) }],
+        yFormat: 'currency',
+      });
+    });
+  });
+</script>
+{% endblock %}

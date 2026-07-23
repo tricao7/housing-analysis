@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ listing.full_address }} · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{{ listing.full_address }}</h1>
+    <p>${{ "{:,.0f}".format(listing.list_price) }}{% if listing.property_type %} · {{ listing.property_type }}{% endif %}</p>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <a class="btn btn-secondary" href="{{ url_for('listings.edit', listing_id=listing.id) }}">Edit</a>
+    <form method="post" action="{{ url_for('listings.delete', listing_id=listing.id) }}" onsubmit="return confirm('Delete this listing and all its loan scenarios?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-secondary" type="submit">Delete</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid grid-cols-3 section">
+  <div class="card stat-tile"><div class="stat-label">Bedrooms</div><div class="stat-value">{{ listing.bedrooms or '—' }}</div></div>
+  <div class="card stat-tile"><div class="stat-label">Bathrooms</div><div class="stat-value">{{ listing.bathrooms or '—' }}</div></div>
+  <div class="card stat-tile"><div class="stat-label">Square feet</div><div class="stat-value">{{ listing.square_feet or '—' }}</div></div>
+</div>
+
+{% if listing.notes %}
+<div class="card section"><h3>Notes</h3><p>{{ listing.notes }}</p></div>
+{% endif %}
+
+{% if listing.region %}
+<div class="card section">
+  <h3>Market context</h3>
+  <p>Linked to <a href="{{ url_for('markets.region_detail', region_id=listing.region.id) }}">{{ listing.region.name }}</a> —
+     view home value trends and the investment score for this area.</p>
+</div>
+{% endif %}
+
+<div class="page-header section">
+  <h2>Loan scenarios</h2>
+  <a class="btn btn-primary" href="{{ url_for('scenarios.new', listing_id=listing.id) }}">+ Add lender quote</a>
+</div>
+
+{% if listing.loan_scenarios %}
+<div class="card">
+  <p class="text-muted" style="margin-top:0;">
+    <a href="{{ url_for('scenarios.compare', listing_id=listing.id) }}">Compare all {{ listing.loan_scenarios|length }} scenarios side by side →</a>
+  </p>
+  <table>
+    <thead><tr><th>Label</th><th>Lender</th><th>Rate</th><th>Term</th><th>Down payment</th></tr></thead>
+    <tbody>
+      {% for s in listing.loan_scenarios %}
+      <tr>
+        <td><a href="{{ url_for('scenarios.detail', listing_id=listing.id, scenario_id=s.id) }}">{{ s.label }}</a></td>
+        <td>{{ s.lender.name if s.lender else '—' }}</td>
+        <td>{{ s.interest_rate_pct }}%</td>
+        <td>{{ s.loan_term_years }} yr</td>
+        <td>${{ "{:,.0f}".format(s.down_payment) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card empty-state">No lender quotes yet. Add one to see monthly payment and total cost estimates.</div>
+{% endif %}
+{% endblock %}

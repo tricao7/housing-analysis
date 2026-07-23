@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Markets · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Markets</h1>
+    <p>Browse states, metros, and counties covered by the ingested Zillow/FRED/Census data.</p>
+  </div>
+</div>
+
+<form class="card section" method="get" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+  <div class="form-field" style="min-width:220px;">
+    <label for="q">Search by name</label>
+    <input type="text" id="q" name="q" value="{{ search }}" placeholder="e.g. Los Angeles">
+  </div>
+  <div class="form-field">
+    <label for="level">Region type</label>
+    <select id="level" name="level">
+      <option value="">All</option>
+      {% for level in region_levels %}
+      <option value="{{ level.value }}" {{ 'selected' if level_filter == level.value else '' }}>{{ level.value|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit">Filter</button>
+</form>
+
+<div class="card section">
+  {% if regions %}
+  <table>
+    <thead><tr><th>Name</th><th>Type</th><th>State</th></tr></thead>
+    <tbody>
+      {% for region in regions %}
+      <tr>
+        <td><a href="{{ url_for('markets.region_detail', region_id=region.id) }}">{{ region.name }}</a></td>
+        <td>{{ region.region_level.value|capitalize }}</td>
+        <td>{{ region.state_abbr or '—' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty-state">No regions found. Run <code>flask ingest-zillow</code> to load data.</div>
+  {% endif %}
+</div>
+{% endblock %}

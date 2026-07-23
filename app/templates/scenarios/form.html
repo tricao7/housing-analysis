@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}{{ 'Edit' if scenario else 'Add' }} Loan Scenario · {{ listing.full_address }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>{{ 'Edit loan scenario' if scenario else 'Add a lender quote' }}</h1>
+  <p>{{ listing.full_address }}</p>
+</div>
+
+<form class="card" method="post">
+  {{ form.hidden_tag() }}
+
+  <div class="form-grid">
+    {{ forms.field(form.label) }}
+    {{ forms.field(form.lender_id) }}
+    {{ forms.field(form.new_lender_name, placeholder="e.g. Rocket Mortgage") }}
+    {{ forms.field(form.down_payment, step="1000") }}
+    {{ forms.field(form.loan_term_years) }}
+    {{ forms.field(form.interest_rate_pct, step="0.01") }}
+    {{ forms.field(form.points, step="0.125") }}
+    {{ forms.field(form.lender_fees, step="100") }}
+    {{ forms.field(form.pmi_rate_pct, step="0.05") }}
+  </div>
+
+  <div style="margin-top:20px; display:flex; gap:10px;">
+    <button class="btn btn-primary" type="submit">Save scenario</button>
+    <a class="btn btn-secondary" href="{{ url_for('scenarios.compare', listing_id=listing.id) }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Housing Market Monitor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <p>A snapshot of the market data loaded into this instance.</p>
+  </div>
+</div>
+
+<div class="grid grid-cols-3 section">
+  {% for level in region_levels %}
+  <div class="card stat-tile">
+    <div class="stat-label">{{ level.value|capitalize }} regions</div>
+    <div class="stat-value">{{ region_counts.get(level, 0) }}</div>
+  </div>
+  {% endfor %}
+  <div class="card stat-tile">
+    <div class="stat-label">Latest ZHVI data</div>
+    <div class="stat-value">{{ latest_zhvi_date.strftime('%b %Y') if latest_zhvi_date else '—' }}</div>
+    <div class="stat-sub">{% if not latest_zhvi_date %}Run <code>flask ingest-zillow</code> to load data{% endif %}</div>
+  </div>
+  <div class="card stat-tile">
+    <div class="stat-label">Saved listings</div>
+    <div class="stat-value">{{ listing_count }}</div>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Top-scoring regions</h2>
+  {% if top_scores %}
+  <div class="card">
+    <table>
+      <thead><tr><th>Region</th><th>Score</th><th>Label</th><th>Predicted 12mo appreciation</th></tr></thead>
+      <tbody>
+        {% for score, region in top_scores %}
+        <tr>
+          <td><a href="{{ url_for('markets.region_detail', region_id=region.id) }}">{{ region.name }}</a></td>
+          <td>{{ "%.0f"|format(score.score) }}</td>
+          <td><span class="badge badge-{{ score.label.value }}">{{ score.label.value|capitalize }}</span></td>
+          <td>{{ "%.1f"|format(score.predicted_appreciation_12mo * 100) }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card empty-state">
+    No investment scores yet. Once market data is ingested, run <code>flask train-model</code> then <code>flask score-regions</code>.
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-cols-3">
+  <a class="card-link" href="{{ url_for('markets.index') }}">
+    <div class="card"><h3>Browse Markets</h3><p class="text-muted">Explore home value trends and economic factors by state, metro, or county.</p></div>
+  </a>
+  <a class="card-link" href="{{ url_for('listings.index') }}">
+    <div class="card"><h3>Manage Listings</h3><p class="text-muted">Track specific homes you're considering and compare lender scenarios.</p></div>
+  </a>
+  <a class="card-link" href="{{ url_for('investment.index') }}">
+    <div class="card"><h3>Investment Scores</h3><p class="text-muted">See which regions the model rates as strong appreciation candidates.</p></div>
+  </a>
+</div>
+{% endblock %}
