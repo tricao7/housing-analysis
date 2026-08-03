@@ -9,6 +9,12 @@ class FactorSource(str, enum.Enum):
     ZILLOW = "zillow"
     FRED = "fred"
     CENSUS = "census"
+    BPS = "bps"
+    BLS = "bls"
+    FHFA = "fhfa"
+    HUD = "hud"
+    HMDA = "hmda"
+    FEMA = "fema"
 
 
 class MarketFactor(db.Model):

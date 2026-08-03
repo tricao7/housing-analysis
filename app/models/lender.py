@@ -7,9 +7,12 @@ class Lender(db.Model):
     """A mortgage lender the user is getting quotes from. Free-text, manually entered."""
 
     __tablename__ = "lenders"
+    __table_args__ = (db.UniqueConstraint("user_id", "name", name="uq_lender_user_name"),)
 
     id = db.Column(db.Integer, primary_key=True)
-    name = db.Column(db.String(255), nullable=False, unique=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    user = db.relationship("User", back_populates="lenders")
+    name = db.Column(db.String(255), nullable=False)
     notes = db.Column(db.Text)
 
     loan_scenarios = db.relationship("LoanScenario", back_populates="lender")

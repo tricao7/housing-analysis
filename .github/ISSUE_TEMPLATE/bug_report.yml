@@ -1,0 +1,39 @@
+name: Bug report
+description: Report reproducible behavior that differs from the documented product.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not include secrets, private client/workspace data, owner/contact data, or borrower-level data."
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: State the actual behavior and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      placeholder: "1. Sign in with a test workspace\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Commit, branch, or deployment version
+  - type: dropdown
+    id: privacy
+    attributes:
+      label: Does this report contain private data?
+      options: ["No", "Yes - I will use the private security/advisory flow instead"]
+    validations:
+      required: true

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "partials/form_macros.html" as forms %}
-{% block title %}{{ 'Edit' if listing else 'Add' }} Listing · Housing Market Monitor{% endblock %}
+{% block title %}{{ 'Edit' if listing else 'Add' }} Listing · Housing Intelligence{% endblock %}
 
 {% block content %}
 <div class="page-header">
@@ -17,12 +17,25 @@
     {{ forms.field(form.state, maxlength=2, style="text-transform:uppercase") }}
     {{ forms.field(form.postal_code) }}
     {{ forms.field(form.list_price, step="1000") }}
+    {{ forms.field(form.listed_on) }}
+    {{ forms.field(form.actual_sale_price, step="1000") }}
+    {{ forms.field(form.actual_sold_on) }}
     {{ forms.field(form.region_id) }}
+    {{ forms.field(form.client_matter_id) }}
     {{ forms.field(form.property_type, placeholder="Single Family, Condo, ...") }}
     {{ forms.field(form.bedrooms) }}
     {{ forms.field(form.bathrooms, step="0.5") }}
     {{ forms.field(form.square_feet) }}
     {{ forms.field(form.year_built) }}
+    {{ forms.field(form.estimated_monthly_rent, step="50") }}
+    {{ forms.field(form.annual_property_tax, step="100") }}
+    {{ forms.field(form.annual_insurance, step="100") }}
+    {{ forms.field(form.monthly_hoa, step="25") }}
+    {{ forms.field(form.monthly_property_management, step="25") }}
+    {{ forms.field(form.monthly_utilities, step="25") }}
+    {{ forms.field(form.monthly_maintenance, step="25") }}
+    {{ forms.field(form.monthly_capital_reserve, step="25") }}
+    {{ forms.field(form.monthly_turnover_reserve, step="25") }}
   </div>
 
   <div class="form-field" style="margin-top:16px;">

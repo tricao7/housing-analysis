@@ -17,6 +17,7 @@ class RegionLevel(str, enum.Enum):
     STATE = "state"
     METRO = "metro"
     COUNTY = "county"
+    ZIP = "zip"
 
 
 class Region(db.Model):
@@ -36,11 +37,20 @@ class Region(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
 
+    # ZIPs inherit their metro's context and link back to it for the drill-down experience.
+    parent_region_id = db.Column(db.Integer, db.ForeignKey("regions.id"), nullable=True, index=True)
+    parent_region = db.relationship(
+        "Region", remote_side="Region.id", back_populates="child_regions"
+    )
+    child_regions = db.relationship("Region", back_populates="parent_region")
+
     # Zillow's own RegionID, kept so re-running ingestion can upsert idempotently.
     zillow_region_id = db.Column(db.Integer, unique=True, nullable=False, index=True)
 
     region_level = db.Column(
-        db.Enum(RegionLevel, values_callable=lambda enum_cls: [e.value for e in enum_cls]),
+        db.Enum(
+            RegionLevel, values_callable=lambda enum_cls: [e.value for e in enum_cls]
+        ),
         nullable=False,
         index=True,
     )
@@ -60,7 +70,10 @@ class Region(db.Model):
 
     created_at = db.Column(db.DateTime, server_default=db.func.now(), nullable=False)
     updated_at = db.Column(
-        db.DateTime, server_default=db.func.now(), onupdate=db.func.now(), nullable=False
+        db.DateTime,
+        server_default=db.func.now(),
+        onupdate=db.func.now(),
+        nullable=False,
     )
 
     market_factors = db.relationship(
@@ -70,6 +83,8 @@ class Region(db.Model):
         "InvestmentScore", back_populates="region", cascade="all, delete-orphan"
     )
     listings = db.relationship("Listing", back_populates="region")
+    saved_areas = db.relationship("SavedArea", back_populates="region", cascade="all, delete-orphan")
+    area_snapshots = db.relationship("AreaSnapshot", back_populates="region", cascade="all, delete-orphan")
 
     def __repr__(self) -> str:
         return f"<Region {self.region_level.value}:{self.name}>"

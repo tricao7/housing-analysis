@@ -1,32 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Listings · Housing Market Monitor{% endblock %}
+{% block title %}Listings · Housing Intelligence{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <h1>Listings</h1>
-    <p>Homes you're evaluating as potential purchases.</p>
+    <p>Private property research, decision records, and client-matter context.</p>
   </div>
-  <a class="btn btn-primary" href="{{ url_for('listings.new') }}">+ Add listing</a>
+  <div style="display:flex;gap:10px;"><a class="btn btn-secondary" href="{{ url_for('listings.comparison_records') }}">Saved comparisons</a><a class="btn btn-secondary" href="{{ url_for('listings.pipeline') }}">Pipeline board</a><a class="btn btn-primary" href="{{ url_for('listings.new') }}">+ Add listing</a></div>
 </div>
 
-<div class="card">
+<form class="card section" method="get" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+  <div class="form-field" style="flex:1 1 240px;"><label for="q">Search properties</label><input id="q" name="q" value="{{ search }}" placeholder="Address, city, ZIP, or property type"></div>
+  <div class="form-field"><label for="client_id">Client matter</label><select id="client_id" name="client_id"><option value="0">All client matters</option>{% for matter in client_matters %}<option value="{{ matter.id }}" {{ 'selected' if selected_client_id == matter.id else '' }}>{{ matter.display_name }}</option>{% endfor %}</select></div>
+  <div class="form-field"><label for="decision_status">Current decision</label><select id="decision_status" name="decision_status"><option value="">All decision states</option>{% for status in decision_statuses %}<option value="{{ status }}" {{ 'selected' if selected_status == status else '' }}>{{ 'No decision recorded' if status == 'no_decision' else status.replace('_', ' ')|capitalize }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary" type="submit">Filter</button><a class="btn btn-secondary" href="{{ url_for('listings.index') }}">Clear</a>
+</form>
+
+<form class="card" action="{{ url_for('listings.compare') }}" method="get">
   {% if listings %}
-  <table>
-    <thead><tr><th>Address</th><th>List price</th><th>Beds/Baths</th><th>Region</th></tr></thead>
+  <div class="section-heading"><div><p class="eyebrow">CANDIDATE COMPARISON</p><h2>Choose 2–5 private listings</h2></div><button class="btn btn-secondary" type="submit">Compare selected</button></div>
+  <div class="table-scroll"><table>
+    <thead><tr><th><span class="sr-only">Select</span></th><th>Address</th><th>Client matter</th><th>List price</th><th>Beds/Baths</th><th>Current decision</th><th>Region</th></tr></thead>
     <tbody>
       {% for listing in listings %}
       <tr>
+        <td><input type="checkbox" name="listing_ids" value="{{ listing.id }}" aria-label="Compare {{ listing.full_address }}"></td>
         <td><a href="{{ url_for('listings.detail', listing_id=listing.id) }}">{{ listing.full_address }}</a></td>
+        <td>{% if listing.client_matter %}<a href="{{ url_for('workspace.client_detail', client_id=listing.client_matter.id) }}">{{ listing.client_matter.display_name }}</a>{% else %}—{% endif %}</td>
         <td>${{ "{:,.0f}".format(listing.list_price) }}</td>
         <td>{{ listing.bedrooms or '—' }} bd / {{ listing.bathrooms or '—' }} ba</td>
+        <td>{% set latest = listing.decisions[0] if listing.decisions else none %}<span class="badge badge-{{ 'focus' if latest and latest.status.value in ['pursuing', 'offered', 'under_contract', 'acquired'] else ('avoid' if latest and latest.status.value in ['passed', 'archived'] else 'monitor') }}">{{ latest.status.value.replace('_', ' ')|capitalize if latest else 'Researching' }}</span></td>
         <td>{% if listing.region %}<a href="{{ url_for('markets.region_detail', region_id=listing.region.id) }}">{{ listing.region.name }}</a>{% else %}—{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   {% else %}
-  <div class="empty-state">No listings yet. <a href="{{ url_for('listings.new') }}">Add your first one</a>.</div>
+  <div class="empty-state">{% if search or selected_client_id or selected_status %}No private listings match these filters. <a href="{{ url_for('listings.index') }}">Clear filters</a>.{% else %}No listings yet. <a href="{{ url_for('listings.new') }}">Add your first one</a>.{% endif %}</div>
   {% endif %}
-</div>
+</form>
 {% endblock %}

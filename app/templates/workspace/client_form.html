@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}New Client Matter · Housing Intelligence{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">PRIVATE AGENT WORKSPACE</p><h1>New client matter</h1><p>Use a recognizable label. This workspace intentionally does not store phone numbers, email addresses, or contact enrichment.</p></div></div>
+<form class="card" method="post">{{ form.hidden_tag() }}<div class="form-grid">{{ forms.field(form.display_name, placeholder="Client name or matter label") }}{{ forms.field(form.stage) }}</div><div class="form-field" style="margin-top:16px;">{{ forms.field(form.notes, rows="5", placeholder="Goals, criteria, next steps, or private context") }}</div><div style="margin-top:20px;display:flex;gap:10px;"><button class="btn btn-primary" type="submit">Create client matter</button><a class="btn btn-secondary" href="{{ url_for('workspace.clients') }}">Cancel</a></div></form>
+{% endblock %}

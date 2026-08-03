@@ -1,51 +1,18 @@
 {% extends "base.html" %}
-{% block title %}{{ region.name }} · Housing Market Monitor{% endblock %}
-
+{% block title %}{{ region.name }} · Housing Intelligence{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div>
-    <h1>{{ region.name }}</h1>
-    <p>{{ region.region_level.value|capitalize }}{% if region.state_abbr %} · {{ region.state_abbr }}{% endif %}</p>
-  </div>
-  <a class="btn btn-secondary" href="{{ url_for('investment.region_score', region_id=region.id) }}">View investment score</a>
+<div class="page-header"><div><p class="eyebrow">AREA BRIEF</p><h1>{{ region.name }}</h1><p>{{ region.region_level.value|capitalize }}{% if region.state_abbr %} · {{ region.state_abbr }}{% endif %}{% if region.parent_region %} · <a href="{{ url_for('markets.region_detail', region_id=region.parent_region.id) }}">{{ region.parent_region.name }}</a>{% endif %} · public-market evidence as of {{ snapshot.as_of_date if snapshot else '—' }}</p></div><a class="btn btn-secondary" href="{{ url_for('markets.index') }}">Back to explore</a></div>
+{% if snapshot %}
+<section class="recommendation-card recommendation-{{ snapshot.recommendation.value }} section"><div><p class="eyebrow">RECOMMENDATION</p><h2>{{ snapshot.recommendation.value|capitalize }} this area</h2><p>Based on the current opportunity score and evidence confidence—not a financial guarantee.</p></div><div class="recommendation-score"><strong>{{ "%.0f"|format(snapshot.opportunity_score) }}</strong><span>opportunity / 100</span><small>{{ "%.0f"|format(snapshot.confidence_score) }}% confidence · {{ snapshot.freshness_days }}d since freshest input</small></div></section>
+<div class="grid grid-cols-4 section">{% for label, score, note in [('Growth', snapshot.growth_score, 'Price momentum'), ('Rental demand', snapshot.rental_demand_score, 'Rent trend'), ('Affordability', snapshot.affordability_score, 'Price and financing'), ('Risk resilience', snapshot.risk_score, 'Volatility and employment')] %}<div class="card stat-tile"><div class="stat-label">{{ label }}</div><div class="stat-value">{{ "%.0f"|format(score) }}</div><div class="stat-sub">{{ note }}</div></div>{% endfor %}</div>
+<div class="grid grid-cols-2 section">
+  <section class="card"><h2>Private research record</h2>{% if saved_area %}<p class="text-muted">Saved to your workspace. Update the status or your decision notes.</p>{% else %}<p class="text-muted">Save this area to retain a research status and private notes.</p>{% endif %}<form method="post" action="{{ url_for('workspace.save_area', region_id=region.id) }}" class="form-grid">{{ saved_area_form.hidden_tag() }}<div class="form-field">{{ saved_area_form.status.label }}{{ saved_area_form.status }}</div><div class="form-field">{{ saved_area_form.notes.label }}{{ saved_area_form.notes(rows=4, placeholder='Why this market is or is not worth pursuing…') }}</div><button class="btn btn-primary">Save research record</button></form>{% if saved_area %}<form method="post" action="{{ url_for('workspace.remove_area', region_id=region.id) }}" class="inline-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">Remove from workspace</button></form>{% endif %}</section>
+  <section class="card"><h2>Evidence-backed AI brief</h2><p class="text-muted">Creates a saved research thesis from the dated signals shown here. It cannot use undisplayed or invented facts.</p><form method="post" action="{{ url_for('workspace.generate_brief', snapshot_id=snapshot.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-secondary" type="submit">Generate area brief</button></form>{% if briefs %}<div class="brief-output"><p class="eyebrow">LATEST BRIEF · {{ briefs[0].created_at.strftime('%b %d, %Y') }}</p><div class="brief-content">{{ briefs[0].content }}</div></div>{% endif %}</section>
 </div>
-
-{% if latest_zhvi %}
-<div class="grid grid-cols-3 section">
-  <div class="card stat-tile">
-    <div class="stat-label">Latest Zillow Home Value Index</div>
-    <div class="stat-value">${{ "{:,.0f}".format(latest_zhvi) }}</div>
-  </div>
-</div>
-{% endif %}
-
-<div class="section">
-  {% if series_by_key %}
-    {% for key, points in series_by_key.items() %}
-    {% set source, series_code = key.split(':', 1) %}
-    <div class="card section">
-      <h3>{{ series_code }} <span class="text-muted">({{ source }})</span></h3>
-      <div class="chart-wrap"><canvas id="chart-{{ loop.index }}"></canvas></div>
-    </div>
-    {% endfor %}
-  {% else %}
-  <div class="card empty-state">No market factor data for this region yet.</div>
-  {% endif %}
-</div>
+<div class="grid grid-cols-2 section"><section class="card"><h2>Evidence and drivers</h2><div class="evidence-list">{% for item in snapshot.evidence %}<div><strong>{{ item.series }}</strong><span>{{ item.source|upper }} · {{ item.as_of }}{% if item.unit %} · {{ item.unit }}{% endif %}</span><p>{{ item.rationale }}</p></div>{% endfor %}</div></section><section class="card"><h2>Confidence and risks</h2>{% if snapshot.missing_inputs %}<p class="text-muted">The score is deliberately penalized because these inputs are unavailable:</p><ul>{% for input in snapshot.missing_inputs %}<li>{{ input|capitalize }}</li>{% endfor %}</ul>{% else %}<p class="text-muted">All MVP score inputs are present. Continue verifying local inventory, zoning, and property-level conditions.</p>{% endif %}<p class="disclaimer">This is a research aid, not investment, legal, or lending advice. Housing outcomes can differ materially from modelled trends.</p></section></div>
+<section class="card section"><div class="section-heading"><div><p class="eyebrow">PROFESSIONAL DATA LAYERS</p><h2>Supply, labor, lending, price validation, and hazard context</h2></div><a href="{{ url_for('intelligence.coverage') }}">View all data coverage →</a></div>{% if professional_signals %}<div class="grid grid-cols-4">{% for signal in professional_signals %}<div class="stat-tile"><div class="stat-label">{{ signal.label }}</div><div class="stat-value">{{ "{:,g}".format(signal.factor.value) }}</div><div class="stat-sub">{{ signal.factor.source.value|upper }} · {{ signal.factor.as_of_date }}{% if signal.factor.unit %} · {{ signal.factor.unit }}{% endif %}</div></div>{% endfor %}</div>{% else %}<p class="text-muted">No professional public-data factors are loaded for this geography yet. Coverage status is explicit—missing feeds are never converted into positive signals.</p>{% endif %}{% if professional_coverage %}<p class="table-sub">Unavailable or partial sources: {% for source in professional_coverage if source.status.value != 'available' %}{{ source.source|upper }}{{ ', ' if not loop.last else '' }}{% else %}none{% endfor %}.</p>{% endif %}</section>
+{% else %}<div class="card empty-state"><h2>No scorecard yet</h2><p>This area needs enough home-value history before the workspace can create a transparent recommendation.</p></div>{% endif %}
+<section class="section">{% if series_by_key %}<h2>Underlying market trends</h2>{% for key, points in series_by_key.items() %}<div class="card section"><h3>{{ key }}</h3><div class="chart-wrap"><canvas id="chart-{{ loop.index }}"></canvas></div></div>{% endfor %}{% endif %}</section>
+{% if child_regions %}<section class="section"><div class="section-heading"><div><p class="eyebrow">DRILL DOWN</p><h2>Explore sub-regions</h2></div></div><div class="card table-scroll"><table><thead><tr><th>Region</th><th>Type</th><th>State</th><th>Open area brief</th></tr></thead><tbody>{% for child in child_regions %}<tr><td>{{ child.name }}</td><td>{{ child.region_level.value|capitalize }}</td><td>{{ child.state_abbr or '—' }}</td><td><a href="{{ url_for('markets.region_detail', region_id=child.id) }}">View analysis →</a></td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
 {% endblock %}
-
-{% block head %}
-<script defer src="{{ url_for('static', filename='js/charts.js') }}"></script>
-<script defer>
-  document.addEventListener('DOMContentLoaded', () => {
-    const series = {{ series_by_key|tojson }};
-    Object.values(series).forEach((points, i) => {
-      renderTimeSeriesChart(`chart-${i + 1}`, {
-        labels: points.map((p) => p[0]),
-        datasets: [{ label: '', data: points.map((p) => p[1]) }],
-        yFormat: 'currency',
-      });
-    });
-  });
-</script>
-{% endblock %}
+{% block head %}<script defer src="{{ url_for('static', filename='js/charts.js') }}"></script><script defer>document.addEventListener('DOMContentLoaded', () => { const series = {{ series_by_key|tojson }}; const units = {{ series_units|tojson }}; Object.entries(series).forEach(([key, points], i) => renderTimeSeriesChart(`chart-${i + 1}`, { labels: points.map(p => p[0]), datasets: [{ label: key, data: points.map(p => p[1]) }], yFormat: units[key] === 'usd' ? 'currency' : (units[key] === 'percent' ? 'percent' : 'number') })); });</script>{% endblock %}

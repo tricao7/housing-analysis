@@ -33,7 +33,12 @@ function renderTimeSeriesChart(canvasId, { labels, datasets, yFormat }) {
       scales: {
         y: {
           ticks: {
-            callback: (value) => (yFormat === 'currency' ? '$' + Number(value).toLocaleString() : value),
+            callback: (value) => {
+              const number = Number(value);
+              if (yFormat === 'currency') return '$' + number.toLocaleString();
+              if (yFormat === 'percent') return number.toLocaleString() + '%';
+              return number.toLocaleString();
+            },
           },
         },
       },

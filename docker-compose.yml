@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: housing_analysis
+      POSTGRES_USER: housing
+      POSTGRES_PASSWORD: housing
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U housing -d housing_analysis"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  app:
+    build: .
+    command: >-
+      sh -c "flask db upgrade && exec gunicorn --bind 0.0.0.0:8080 --workers 2 --threads 4
+      --access-logfile - --error-logfile - wsgi:app"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      FLASK_ENV: production
+      DATABASE_URL: postgresql+psycopg://housing:housing@db:5432/housing_analysis
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env before starting containers}
+      ALLOW_INSECURE_COOKIES: "true"
+      ENABLE_HSTS: "false"
+    ports:
+      - "8080:8080"
+    volumes:
+      - app_instance:/app/instance
+      - ./data:/app/data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres_data:
+  app_instance:

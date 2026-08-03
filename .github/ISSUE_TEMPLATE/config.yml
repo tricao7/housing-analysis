@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/tricao7/housing-analysis/security/advisories/new
+    about: Please report vulnerabilities privately; do not create a public issue.
+  - name: Contribution guide
+    url: https://github.com/tricao7/housing-analysis/blob/main/CONTRIBUTING.md
+    about: Read the data, privacy, testing, and provenance requirements before contributing.

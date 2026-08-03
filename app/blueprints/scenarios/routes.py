@@ -5,6 +5,7 @@ url_prefix in app/__init__.py), so `listing_id` arrives as a URL parameter autom
 """
 
 from flask import abort, flash, redirect, render_template, url_for
+from flask_login import current_user, login_required
 
 from app.blueprints.scenarios import bp
 from app.blueprints.scenarios.forms import LoanScenarioForm
@@ -15,7 +16,7 @@ from app.services import mortgage
 
 def _get_listing_or_404(listing_id: int) -> Listing:
     listing = db.session.get(Listing, listing_id)
-    if listing is None:
+    if listing is None or listing.user_id != current_user.id:
         abort(404)
     return listing
 
@@ -40,6 +41,7 @@ def _national_benchmark_rate() -> tuple[float, str] | None:
 
 
 @bp.route("/")
+@login_required
 def compare(listing_id: int):
     listing = _get_listing_or_404(listing_id)
     summaries = [
@@ -63,6 +65,7 @@ def compare(listing_id: int):
 
 
 @bp.route("/new", methods=["GET", "POST"])
+@login_required
 def new(listing_id: int):
     listing = _get_listing_or_404(listing_id)
     form = LoanScenarioForm()
@@ -77,6 +80,7 @@ def new(listing_id: int):
 
 
 @bp.route("/<int:scenario_id>")
+@login_required
 def detail(listing_id: int, scenario_id: int):
     listing = _get_listing_or_404(listing_id)
     scenario = _get_scenario_or_404(listing, scenario_id)
@@ -99,6 +103,7 @@ def detail(listing_id: int, scenario_id: int):
 
 
 @bp.route("/<int:scenario_id>/edit", methods=["GET", "POST"])
+@login_required
 def edit(listing_id: int, scenario_id: int):
     listing = _get_listing_or_404(listing_id)
     scenario = _get_scenario_or_404(listing, scenario_id)
@@ -113,6 +118,7 @@ def edit(listing_id: int, scenario_id: int):
 
 
 @bp.route("/<int:scenario_id>/delete", methods=["POST"])
+@login_required
 def delete(listing_id: int, scenario_id: int):
     listing = _get_listing_or_404(listing_id)
     scenario = _get_scenario_or_404(listing, scenario_id)

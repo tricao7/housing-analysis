@@ -1,0 +1,38 @@
+name: Data-source proposal
+description: Propose a source adapter or refresh improvement.
+title: "data: "
+labels: [data-source]
+body:
+  - type: input
+    id: source
+    attributes:
+      label: Source name and authoritative URL
+    validations:
+      required: true
+  - type: textarea
+    id: coverage
+    attributes:
+      label: Coverage, geography, cadence, and publication lag
+    validations:
+      required: true
+  - type: textarea
+    id: license
+    attributes:
+      label: License/terms and intended use
+      description: Link the authoritative terms. Do not assume public access means reusable data.
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Data model and evidence plan
+      description: Explain fields, provenance, missing-data behavior, idempotency, and historical leakage safeguards.
+    validations:
+      required: true
+  - type: dropdown
+    id: personal_data
+    attributes:
+      label: Personal data assessment
+      options: ["No personal data", "Potential personal data - requires a separate privacy review"]
+    validations:
+      required: true

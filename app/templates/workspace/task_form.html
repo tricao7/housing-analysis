@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}{{ 'Edit' if action_item else 'New' }} Action Item · Housing Intelligence{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">PRIVATE AGENT WORKSPACE</p><h1>{{ 'Edit action item' if action_item else 'New action item' }}</h1><p>Use a dated next step; client and listing associations remain private to your workspace.</p></div>{% if action_item %}<form method="post" action="{{ url_for('workspace.delete_task', action_item_id=action_item.id) }}" onsubmit="return confirm('Delete this action item?');"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-secondary">Delete</button></form>{% endif %}</div>
+<form class="card" method="post">{{ form.hidden_tag() }}<div class="form-grid">{{ forms.field(form.title, placeholder="e.g. Verify rent concessions") }}{{ forms.field(form.due_on) }}{{ forms.field(form.priority) }}{{ forms.field(form.status) }}{{ forms.field(form.client_matter_id) }}{{ forms.field(form.listing_id) }}</div><div class="form-field" style="margin-top:16px;">{{ forms.field(form.notes, rows="5", placeholder="Context, source to verify, or the decision this follow-up unblocks") }}</div><div style="margin-top:20px;display:flex;gap:10px;"><button class="btn btn-primary" type="submit">Save action item</button><a class="btn btn-secondary" href="{{ url_for('workspace.tasks') }}">Cancel</a></div></form>
+{% endblock %}

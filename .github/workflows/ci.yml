@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q
+      - run: python -m ruff check app tests config.py
+      - run: python -m compileall -q app
+
+  postgresql-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: housing_analysis
+          POSTGRES_USER: housing
+          POSTGRES_PASSWORD: housing
+        options: >-
+          --health-cmd "pg_isready -U housing -d housing_analysis"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+        ports:
+          - 5432:5432
+    env:
+      FLASK_ENV: production
+      SECRET_KEY: ci-only-secret-key-that-is-at-least-32-characters
+      DATABASE_URL: postgresql+psycopg://housing:housing@localhost:5432/housing_analysis
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: python -m pip install --upgrade pip
+      - run: python -m pip install -r requirements.txt
+      - run: flask db upgrade
+      - run: flask db current
+      # A migration that can upgrade but cannot downgrade blocks safe rollback and local testing.
+      - run: flask db downgrade base
+      - run: flask db upgrade
+      - run: flask db current

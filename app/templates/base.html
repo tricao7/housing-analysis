@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Housing Market Monitor{% endblock %}</title>
+  <title>{% block title %}Housing Intelligence{% endblock %}</title>
 
   <!-- Drop brand favicon files into app/static/img/brand/ -- these paths are placeholders
        until real assets are provided; the <link> tags are safe to keep even if the files
@@ -12,19 +12,20 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/brand/favicon.png') }}">
 
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js" integrity="sha384-NrKB+u6Ts6AtkIhwPixiKTzgSKNblyhlk0Sohlgar9UHUBzai/sgnNNWWd291xqt" crossorigin="anonymous" defer></script>
   <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
   {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
   {% include "partials/navbar.html" %}
 
-  <main class="page">
+  <main id="main-content" class="page" tabindex="-1">
     {% with messages = get_flashed_messages(with_categories=true) %}
       {% if messages %}
-        <div class="flash-stack">
+        <div class="flash-stack" aria-live="polite" aria-atomic="true">
           {% for category, message in messages %}
-            <div class="flash flash-{{ category }}">{{ message }}</div>
+            <div class="flash flash-{{ category }}" role="status"><span>{{ message }}</span><button class="flash-dismiss" type="button" data-dismiss-flash aria-label="Dismiss message">×</button></div>
           {% endfor %}
         </div>
       {% endif %}

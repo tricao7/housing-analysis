@@ -14,6 +14,10 @@ once they do:
   * region ZHVI / national ZHVI ratio (normalizes across regions of very different price levels)
   * state unemployment rate + its 12-month change, inherited by every region in that state
     (county/metro regions don't have their own FRED series -- see the plan doc)
+  * national mortgage rate, unemployment, inflation and policy-rate context, released with
+    a conservative publication lag so the forecast never sees future macro observations
+  * public supply, local labor, independent price-index, HUD rent, mortgage-flow, and FEMA
+    risk context, each joined only after a source-specific conservative publication lag
   * Census ACS indicators (population, median household income, median gross rent), joined
     with an explicit publish-lag offset so a training row at T never sees an ACS estimate
     before it was actually public
@@ -30,6 +34,21 @@ from app.services.data_sources.reference.us_states import FIPS_BY_ABBR
 TRAILING_WINDOWS_MONTHS = (3, 6, 12, 24)
 LABEL_HORIZON_MONTHS = 12
 CENSUS_PUBLISH_LAG_DAYS = 365
+FRED_PUBLISH_LAG_DAYS = 45
+PUBLIC_SOURCE_PUBLISH_LAG_DAYS = {
+    "BPS_PERMITS_TOTAL": 45,
+    "BPS_PERMITS_SINGLE_FAMILY": 45,
+    "BPS_PERMITS_MULTIFAMILY": 45,
+    "BLS_UNEMPLOYMENT_RATE": 45,
+    "BLS_EMPLOYMENT": 45,
+    "BLS_LABOR_FORCE": 45,
+    "FHFA_HPI": 60,
+    "HUD_FMR_2BR": 365,
+    "HMDA_APPLICATIONS": 365,
+    "HMDA_ORIGINATIONS": 365,
+    "HMDA_DENIAL_RATE": 365,
+    "FEMA_RISK_SCORE": 365,
+}
 
 STATE_UNEMPLOYMENT_CODES = {abbr + "UR" for abbr in FIPS_BY_ABBR}
 
@@ -43,6 +62,22 @@ FEATURE_COLUMNS = [
     "zhvi_to_national_ratio",
     "state_unemployment_rate",
     "state_unemployment_change_12mo",
+    "national_mortgage_rate",
+    "national_unemployment_rate",
+    "national_inflation_12mo",
+    "national_fed_funds_rate",
+    "bps_permits_total",
+    "bps_permits_single_family",
+    "bps_permits_multifamily",
+    "bls_unemployment_rate",
+    "bls_employment",
+    "bls_labor_force",
+    "fhfa_hpi",
+    "hud_fmr_2br",
+    "hmda_applications",
+    "hmda_originations",
+    "hmda_denial_rate",
+    "fema_risk_score",
     "census_population",
     "census_median_household_income",
     "census_median_gross_rent",
@@ -51,10 +86,10 @@ FEATURE_COLUMNS = [
 LABEL_COLUMN = "label_appreciation_12mo"
 
 
-def build_feature_frame() -> pd.DataFrame:
+def build_feature_frame(region_ids: list[int] | None = None) -> pd.DataFrame:
     """Returns one row per (region_id, as_of_date) with every column in FEATURE_COLUMNS plus
     LABEL_COLUMN (NaN for rows too recent to have a forward-12mo outcome yet)."""
-    zhvi = _load_zhvi_frame()
+    zhvi = _load_zhvi_frame(region_ids)
     regions = _load_region_frame()
 
     zhvi = zhvi.merge(regions, on="region_id", how="left")
@@ -75,6 +110,8 @@ def build_feature_frame() -> pd.DataFrame:
     features["zhvi_to_national_ratio"] = features["value"] / features["national_zhvi"]
 
     features = _attach_state_unemployment(features)
+    features = _attach_national_macro(features)
+    features = _attach_public_market_context(features)
     features = _attach_census(features)
 
     return features
@@ -87,15 +124,31 @@ def split_labeled_rows(features: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFra
     return labeled, unlabeled
 
 
-def _load_zhvi_frame() -> pd.DataFrame:
-    rows = db.session.execute(
-        select(
-            MarketFactor.region_id, MarketFactor.as_of_date, MarketFactor.value
-        ).where(
-            MarketFactor.source == FactorSource.ZILLOW,
-            MarketFactor.series_code == "ZHVI",
+def _load_zhvi_frame(region_ids: list[int] | None = None) -> pd.DataFrame:
+    # ZIP history is intentionally excluded from the training matrix. It adds millions of
+    # near-duplicate rows and makes a local refresh memory-bound; ZIPs still receive the
+    # transparent area scorecard, while the predictive model trains on stable national/state/
+    # metro/county series and remains practical to rerun on a laptop.
+    model_levels = [
+        RegionLevel.COUNTRY,
+        RegionLevel.STATE,
+        RegionLevel.METRO,
+        RegionLevel.COUNTY,
+    ]
+    query = (
+        select(MarketFactor.region_id, MarketFactor.as_of_date, MarketFactor.value)
+        .join(Region, Region.id == MarketFactor.region_id)
+        .where(MarketFactor.source == FactorSource.ZILLOW, MarketFactor.series_code == "ZHVI")
+    )
+    if region_ids:
+        # A single ZIP forecast needs only that ZIP and the national normalization series.
+        query = query.where(
+            (MarketFactor.region_id.in_(region_ids))
+            | (Region.region_level == RegionLevel.COUNTRY)
         )
-    ).all()
+    else:
+        query = query.where(Region.region_level.in_(model_levels))
+    rows = db.session.execute(query).all()
     df = pd.DataFrame(rows, columns=["region_id", "as_of_date", "value"])
     df["as_of_date"] = pd.to_datetime(df["as_of_date"])
     return df
@@ -179,6 +232,132 @@ def _attach_state_unemployment(features: pd.DataFrame) -> pd.DataFrame:
         ],
         on="as_of_date",
         by="state_abbr",
+        direction="backward",
+    )
+
+
+def _attach_national_macro(features: pd.DataFrame) -> pd.DataFrame:
+    """Join country-level FRED context using a conservative observation publication lag."""
+    columns = [
+        "national_mortgage_rate",
+        "national_unemployment_rate",
+        "national_inflation_12mo",
+        "national_fed_funds_rate",
+    ]
+    rows = db.session.execute(
+        select(
+            MarketFactor.series_code,
+            MarketFactor.as_of_date,
+            MarketFactor.value,
+        )
+        .join(Region, Region.id == MarketFactor.region_id)
+        .where(
+            MarketFactor.source == FactorSource.FRED,
+            Region.region_level == RegionLevel.COUNTRY,
+            MarketFactor.series_code.in_({"MORTGAGE30US", "UNRATE", "CPIAUCSL", "FEDFUNDS"}),
+        )
+    ).all()
+    features = features.sort_values("as_of_date")
+    if not rows:
+        for column in columns:
+            features[column] = np.nan
+        return features
+
+    macro = pd.DataFrame(rows, columns=["series_code", "as_of_date", "value"])
+    macro["as_of_date"] = pd.to_datetime(macro["as_of_date"])
+    cpi = macro[macro["series_code"] == "CPIAUCSL"].sort_values("as_of_date").copy()
+    cpi["national_inflation_12mo"] = cpi["value"].pct_change(12)
+    macro = macro.pivot_table(
+        index="as_of_date", columns="series_code", values="value", aggfunc="last"
+    ).reset_index()
+    macro = macro.merge(
+        cpi[["as_of_date", "national_inflation_12mo"]], on="as_of_date", how="left"
+    ).rename(
+        columns={
+            "MORTGAGE30US": "national_mortgage_rate",
+            "UNRATE": "national_unemployment_rate",
+            "FEDFUNDS": "national_fed_funds_rate",
+        }
+    )
+    for column in columns:
+        if column not in macro:
+            macro[column] = np.nan
+    # The stored period date is not necessarily when FRED made an observation public.
+    # A fixed 45-day delay is deliberately conservative and avoids future-information leakage.
+    macro["as_of_date"] = macro["as_of_date"] + pd.Timedelta(days=FRED_PUBLISH_LAG_DAYS)
+    return pd.merge_asof(
+        features,
+        macro[["as_of_date"] + columns].sort_values("as_of_date"),
+        on="as_of_date",
+        direction="backward",
+    )
+
+
+def _attach_public_market_context(features: pd.DataFrame) -> pd.DataFrame:
+    """Attach optional professional public data after source-specific publication lags."""
+    columns = [
+        "bps_permits_total",
+        "bps_permits_single_family",
+        "bps_permits_multifamily",
+        "bls_unemployment_rate",
+        "bls_employment",
+        "bls_labor_force",
+        "fhfa_hpi",
+        "hud_fmr_2br",
+        "hmda_applications",
+        "hmda_originations",
+        "hmda_denial_rate",
+        "fema_risk_score",
+    ]
+    code_to_column = {
+        "BPS_PERMITS_TOTAL": "bps_permits_total",
+        "BPS_PERMITS_SINGLE_FAMILY": "bps_permits_single_family",
+        "BPS_PERMITS_MULTIFAMILY": "bps_permits_multifamily",
+        "BLS_UNEMPLOYMENT_RATE": "bls_unemployment_rate",
+        "BLS_EMPLOYMENT": "bls_employment",
+        "BLS_LABOR_FORCE": "bls_labor_force",
+        "FHFA_HPI": "fhfa_hpi",
+        "HUD_FMR_2BR": "hud_fmr_2br",
+        "HMDA_APPLICATIONS": "hmda_applications",
+        "HMDA_ORIGINATIONS": "hmda_originations",
+        "HMDA_DENIAL_RATE": "hmda_denial_rate",
+        "FEMA_RISK_SCORE": "fema_risk_score",
+    }
+    rows = db.session.execute(
+        select(
+            MarketFactor.region_id,
+            MarketFactor.series_code,
+            MarketFactor.as_of_date,
+            MarketFactor.value,
+        ).where(MarketFactor.series_code.in_(code_to_column))
+    ).all()
+    if not rows:
+        for column in columns:
+            features[column] = np.nan
+        return features
+    context = pd.DataFrame(rows, columns=["region_id", "series_code", "as_of_date", "value"])
+    context["as_of_date"] = pd.to_datetime(context["as_of_date"])
+    context["available_date"] = context.apply(
+        lambda row: row["as_of_date"]
+        + pd.Timedelta(days=PUBLIC_SOURCE_PUBLISH_LAG_DAYS[row["series_code"]]),
+        axis=1,
+    )
+    context["column"] = context["series_code"].map(code_to_column)
+    wide = context.pivot_table(
+        index=["region_id", "available_date"], columns="column", values="value", aggfunc="last"
+    ).reset_index()
+    for column in columns:
+        if column not in wide:
+            wide[column] = np.nan
+    left = features.sort_values(["as_of_date", "region_id"])
+    right = wide.rename(columns={"available_date": "as_of_date"}).sort_values(
+        ["as_of_date", "region_id"]
+    )
+    return pd.merge_asof(
+        left,
+        right[["as_of_date", "region_id"] + columns],
+        on="as_of_date",
+        by="region_id",
         direction="backward",
     )
 

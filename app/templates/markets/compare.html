@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Compare Markets · Housing Intelligence{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">SHORTLIST COMPARISON</p><h1>Compare {{ region_level.value|capitalize }} markets</h1><p>Every score uses the same published methodology. Confidence, freshness, and missing evidence remain visible.</p></div><a class="btn btn-secondary" href="{{ url_for('markets.index', level=region_level.value) }}">Change selection</a></div>
+<section class="card table-scroll section"><table><thead><tr><th>Metric</th>{% for item in comparisons %}<th><a href="{{ url_for('markets.region_detail', region_id=item.region.id) }}">{{ item.region.name }}</a><span class="table-sub">{{ item.region.state_abbr or 'United States' }}</span></th>{% endfor %}</tr></thead><tbody>
+<tr><th>Recommendation</th>{% for item in comparisons %}<td>{% if item.snapshot %}<span class="badge badge-{{ item.snapshot.recommendation.value }}">{{ item.snapshot.recommendation.value|capitalize }}</span>{% else %}No scorecard{% endif %}</td>{% endfor %}</tr>
+<tr><th>Opportunity</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.opportunity_score) ~ ' / 100' if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Confidence</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.confidence_score) ~ '%' if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Growth</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.growth_score) if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Rental demand</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.rental_demand_score) if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Affordability</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.affordability_score) if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Risk resilience</th>{% for item in comparisons %}<td>{{ '%.0f'|format(item.snapshot.risk_score) if item.snapshot else '—' }}</td>{% endfor %}</tr>
+<tr><th>Freshest input</th>{% for item in comparisons %}<td>{% if item.snapshot %}{{ item.snapshot.freshness_days }} days old<span class="table-sub">As of {{ item.snapshot.as_of_date }}</span>{% else %}—{% endif %}</td>{% endfor %}</tr>
+<tr><th>Missing inputs</th>{% for item in comparisons %}<td>{% if item.snapshot %}{{ item.snapshot.missing_inputs|join(', ') or 'None reported' }}{% else %}Home-value history unavailable{% endif %}</td>{% endfor %}</tr>
+</tbody></table></section>
+<section class="grid grid-cols-2 section">{% for item in comparisons %}<article class="card"><h2>{{ item.region.name }}</h2>{% if item.snapshot %}<p class="text-muted">Dated drivers used in this scorecard.</p><div class="evidence-list">{% for evidence in item.evidence %}<div><strong>{{ evidence.series }}</strong><span>{{ evidence.source|upper }} · {{ evidence.as_of }} · {{ evidence.rationale }}</span></div>{% endfor %}</div>{% else %}<p class="text-muted">This area does not yet have enough home-value history to build a scorecard.</p>{% endif %}</article>{% endfor %}</section>
+<p class="disclaimer">Comparison is decision support, not an appraisal or investment guarantee. Review each market’s underlying evidence and risks before taking action.</p>
+{% endblock %}

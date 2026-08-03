@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Public Property Research · Housing Intelligence{% endblock %}
+{% block content %}
+<div class="page-header"><div><p class="eyebrow">COUNTY PUBLIC RECORDS</p><h1>Property research</h1><p>Official parcel GIS only. No owner/contact enrichment and no portal scraping.</p></div><a class="btn btn-secondary" href="{{ url_for('intelligence.coverage') }}">Data coverage</a></div>
+<form class="card form-grid section" method="get"><div class="form-field"><label for="county">County</label><select id="county" name="county">{% for key, label in counties.items() %}<option value="{{ key }}" {{ 'selected' if county == key else '' }}>{{ label }}</option>{% endfor %}</select></div><div class="form-field"><label for="q">Address or APN</label><input id="q" name="q" value="{{ query }}" placeholder="e.g. 123 Main St or parcel number" required minlength="3"></div><div class="form-field"><label>&nbsp;</label><button class="btn btn-primary">Search official source</button></div></form>
+{% if lookup_result %}
+<section class="card section">
+  <h2>{{ counties[lookup_result.county] }}</h2>
+  {% if lookup_result.warning %}<p class="text-muted">{{ lookup_result.warning }}</p>{% endif %}
+  {% if lookup_result.source_url %}<p><a href="{{ lookup_result.source_url }}" target="_blank" rel="noopener">Open official source →</a></p>{% endif %}
+  {% if lookup_result.records %}
+  <div class="table-scroll"><table><thead><tr><th>APN</th><th>Address</th><th>Use</th><th>Zoning</th><th>Public sales</th><th>Observed</th></tr></thead><tbody>
+    {% for parcel in lookup_result.records %}
+    <tr>
+      <td>{{ parcel.parcel_number }}</td>
+      <td>{{ parcel.situs_address or '—' }}{% if parcel.city %}<span class="table-sub">{{ parcel.city }} {{ parcel.postal_code or '' }}</span>{% endif %}</td>
+      <td>{{ parcel.land_use or '—' }}</td><td>{{ parcel.zoning or '—' }}</td>
+      <td>{% if parcel.transactions %}{{ parcel.transactions|length }} recorded{% if parcel.transactions[0].sale_price %}<span class="table-sub">Latest ${{ "{:,g}".format(parcel.transactions[0].sale_price) }}</span>{% endif %}{% else %}—{% endif %}</td>
+      <td>{{ parcel.observed_at or '—' }}</td>
+    </tr>
+    {% endfor %}
+  </tbody></table></div>
+  {% elif not lookup_result.availability_only %}
+  <p class="text-muted">No matching public parcel was returned. Try an APN or a more specific address.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

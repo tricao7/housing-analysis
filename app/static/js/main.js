@@ -5,8 +5,27 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Auto-dismiss flash messages after a few seconds so they don't linger on the page.
-  document.querySelectorAll('.flash').forEach((el) => {
-    setTimeout(() => el.classList.add('flash-dismissed'), 5000);
+  const navigationToggle = document.querySelector('[data-nav-toggle]');
+  const primaryNavigation = document.querySelector('#primary-navigation');
+  if (navigationToggle && primaryNavigation) {
+    navigationToggle.addEventListener('click', () => {
+      const expanded = navigationToggle.getAttribute('aria-expanded') === 'true';
+      navigationToggle.setAttribute('aria-expanded', String(!expanded));
+      primaryNavigation.classList.toggle('is-open', !expanded);
+    });
+    primaryNavigation.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        navigationToggle.setAttribute('aria-expanded', 'false');
+        primaryNavigation.classList.remove('is-open');
+      });
+    });
+  }
+
+  // Keep feedback visible until the user dismisses it; timed disappearance is unfriendly to
+  // keyboard and assistive-technology users who may still be reading the message.
+  document.querySelectorAll('[data-dismiss-flash]').forEach((button) => {
+    button.addEventListener('click', () => {
+      button.closest('.flash')?.remove();
+    });
   });
 });

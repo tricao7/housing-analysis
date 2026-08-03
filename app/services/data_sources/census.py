@@ -13,7 +13,7 @@ this module intentionally does NOT bake a fake later date into `as_of_date`, sin
 misrepresent what the data itself describes.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import date
 
 import requests
@@ -31,6 +31,9 @@ ACS_VARIABLES: dict[str, tuple[str, str]] = {
     "B01003_001E": ("POPULATION", "count"),
     "B19013_001E": ("MEDIAN_HOUSEHOLD_INCOME", "usd"),
     "B25064_001E": ("MEDIAN_GROSS_RENT", "usd"),
+    "B25001_001E": ("HOUSING_UNITS", "count"),
+    "B25002_003E": ("VACANT_HOUSING_UNITS", "count"),
+    "B25003_003E": ("RENTER_OCCUPIED_UNITS", "count"),
 }
 
 

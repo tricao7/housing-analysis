@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}Add Rental Comparable · Housing Intelligence{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div><h1>Add rental comparable</h1><p>{{ listing.full_address }}</p></div>
+</div>
+
+<form class="card" method="post">
+  {{ form.hidden_tag() }}
+  <p class="text-muted">Private evidence for your workspace. Record only a property label, observed rent, date, and source; do not enter owner, tenant, or contact information. Any judgment adjustment remains separately visible and requires a rationale.</p>
+  <div class="form-grid">
+    {{ forms.field(form.address_label, placeholder="123 Example St or internal comp label") }}
+    {{ forms.field(form.city) }}
+    {{ forms.field(form.state, maxlength=2, style="text-transform:uppercase") }}
+    {{ forms.field(form.postal_code) }}
+    {{ forms.field(form.property_type, placeholder="Single Family, Condo, ...") }}
+    {{ forms.field(form.bedrooms) }}
+    {{ forms.field(form.bathrooms, step="0.5") }}
+    {{ forms.field(form.square_feet) }}
+    {{ forms.field(form.monthly_rent, step="25") }}
+    {{ forms.field(form.monthly_adjustment, step="25") }}
+    {{ forms.field(form.observed_on) }}
+    {{ forms.field(form.source_label, placeholder="MLS export, broker confirmation, public listing") }}
+    {{ forms.field(form.source_url, placeholder="https://…") }}
+  </div>
+  <div class="form-field" style="margin-top:16px;">{{ forms.field(form.adjustment_notes, rows="3", placeholder="Required if adjustment is not $0; e.g. subject has verified garage parking") }}</div>
+  <div class="form-field" style="margin-top:16px;">{{ forms.field(form.notes, rows="4", placeholder="Condition, concessions, parking, included utilities, or other adjustment context") }}</div>
+  <div style="margin-top:20px; display:flex; gap:10px;"><button class="btn btn-primary" type="submit">Save rental comparable</button><a class="btn btn-secondary" href="{{ url_for('listings.detail', listing_id=listing.id) }}">Cancel</a></div>
+</form>
+{% endblock %}

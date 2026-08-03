@@ -3,13 +3,28 @@
     <!-- Logo slot: drop a wordmark/icon into app/static/img/brand/logo.png and it renders
          here automatically. Falls back to plain text until that file exists. -->
     <img class="navbar-logo" src="{{ url_for('static', filename='img/brand/logo.png') }}" alt="" onerror="this.style.display='none'">
-    <span>Housing Market Monitor</span>
+    <span>Housing Intelligence</span>
   </a>
 
-  <nav class="navbar-links">
-    <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.blueprint == 'dashboard' else '' }}">Dashboard</a>
-    <a href="{{ url_for('markets.index') }}" class="{{ 'active' if request.blueprint == 'markets' else '' }}">Markets</a>
-    <a href="{{ url_for('investment.index') }}" class="{{ 'active' if request.blueprint == 'investment' else '' }}">Investment Scores</a>
-    <a href="{{ url_for('listings.index') }}" class="{{ 'active' if request.blueprint == 'listings' else '' }}">Listings</a>
+  <button class="navbar-toggle" type="button" data-nav-toggle aria-controls="primary-navigation" aria-expanded="false">
+    <span aria-hidden="true">Menu</span><span class="sr-only">Toggle primary navigation</span>
+  </button>
+  <nav id="primary-navigation" class="navbar-links" aria-label="Primary navigation">
+    {% if current_user.is_authenticated %}
+      <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if request.blueprint == 'dashboard' else '' }}" {{ 'aria-current=page' if request.blueprint == 'dashboard' else '' }}>Workspace</a>
+      <a href="{{ url_for('markets.index') }}" class="{{ 'active' if request.blueprint == 'markets' else '' }}" {{ 'aria-current=page' if request.blueprint == 'markets' else '' }}>Explore</a>
+      <a href="{{ url_for('intelligence.coverage') }}" class="{{ 'active' if request.blueprint == 'intelligence' else '' }}" {{ 'aria-current=page' if request.blueprint == 'intelligence' else '' }}>Data</a>
+      <a href="{{ url_for('backtests.index') }}" class="{{ 'active' if request.blueprint == 'backtests' else '' }}" {{ 'aria-current=page' if request.blueprint == 'backtests' else '' }}>Backtests</a>
+      <a href="{{ url_for('workspace.buy_boxes') }}" class="{{ 'active' if request.endpoint in ['workspace.buy_boxes', 'workspace.new_buy_box', 'workspace.edit_buy_box'] else '' }}" {{ 'aria-current=page' if request.endpoint in ['workspace.buy_boxes', 'workspace.new_buy_box', 'workspace.edit_buy_box'] else '' }}>Criteria</a>
+      <a href="{{ url_for('workspace.clients') }}" class="{{ 'active' if request.endpoint in ['workspace.clients', 'workspace.new_client', 'workspace.client_detail'] else '' }}" {{ 'aria-current=page' if request.endpoint in ['workspace.clients', 'workspace.new_client', 'workspace.client_detail'] else '' }}>Clients</a>
+      <a href="{{ url_for('workspace.tasks') }}" class="{{ 'active' if request.endpoint in ['workspace.tasks', 'workspace.new_task', 'workspace.task_detail'] else '' }}" {{ 'aria-current=page' if request.endpoint in ['workspace.tasks', 'workspace.new_task', 'workspace.task_detail'] else '' }}>Tasks</a>
+      <a href="{{ url_for('workspace.review_queue') }}" class="{{ 'active' if request.endpoint == 'workspace.review_queue' else '' }}" {{ 'aria-current=page' if request.endpoint == 'workspace.review_queue' else '' }}>Review</a>
+      <a href="{{ url_for('workspace.settings') }}" class="{{ 'active' if request.endpoint == 'workspace.settings' else '' }}" {{ 'aria-current=page' if request.endpoint == 'workspace.settings' else '' }}>Settings</a>
+      <a href="{{ url_for('listings.pipeline') }}" class="{{ 'active' if request.blueprint == 'listings' else '' }}" {{ 'aria-current=page' if request.blueprint == 'listings' else '' }}>Pipeline</a>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="nav-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="nav-button" type="submit">Sign out</button></form>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}">Sign in</a>
+      <a class="btn btn-primary nav-cta" href="{{ url_for('auth.register') }}">Create workspace</a>
+    {% endif %}
   </nav>
 </header>

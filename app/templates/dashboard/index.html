@@ -1,66 +1,35 @@
 {% extends "base.html" %}
-{% block title %}Dashboard · Housing Market Monitor{% endblock %}
-
+{% block title %}Workspace · Housing Intelligence{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div>
-    <h1>Dashboard</h1>
-    <p>A snapshot of the market data loaded into this instance.</p>
-  </div>
-</div>
+<section class="workspace-hero">
+  <div><p class="eyebrow">MARKET SELECTION WORKSPACE</p><h1>Find the areas worth your attention.</h1><p>Compare dated public-market evidence, document your thesis, and focus research where the signal is strongest.</p></div>
+  <form action="{{ url_for('markets.index') }}" method="get" class="hero-search"><input name="q" aria-label="Search metro or ZIP" placeholder="Search a metro or ZIP, e.g. Austin or 78701"><button class="btn btn-primary">Explore markets</button></form>
+</section>
 
-<div class="grid grid-cols-3 section">
-  {% for level in region_levels %}
-  <div class="card stat-tile">
-    <div class="stat-label">{{ level.value|capitalize }} regions</div>
-    <div class="stat-value">{{ region_counts.get(level, 0) }}</div>
-  </div>
-  {% endfor %}
-  <div class="card stat-tile">
-    <div class="stat-label">Latest ZHVI data</div>
-    <div class="stat-value">{{ latest_zhvi_date.strftime('%b %Y') if latest_zhvi_date else '—' }}</div>
-    <div class="stat-sub">{% if not latest_zhvi_date %}Run <code>flask ingest-zillow</code> to load data{% endif %}</div>
-  </div>
-  <div class="card stat-tile">
-    <div class="stat-label">Saved listings</div>
-    <div class="stat-value">{{ listing_count }}</div>
-  </div>
-</div>
+{% if latest_refresh %}
+<div class="refresh-banner section"><span class="refresh-dot refresh-{{ latest_refresh.status.value }}"></span><span><strong>Data refresh {{ latest_refresh.status.value }}</strong> · started {{ latest_refresh.started_at.strftime('%b %d, %Y %H:%M') }}{% if latest_refresh.completed_at %} · completed {{ latest_refresh.completed_at.strftime('%H:%M') }}{% endif %}</span>{% if latest_refresh.status.value == 'failed' %}<span class="text-muted">{{ latest_refresh.error }}</span>{% endif %}{% if data_readiness.has_attention %}<a class="text-muted" href="{{ url_for('intelligence.coverage') }}">{{ data_readiness.attention_sources }} source{{ '' if data_readiness.attention_sources == 1 else 's' }} need attention · {{ data_readiness.unassessed_sources }} not evaluated</a>{% endif %}</div>
+{% else %}<div class="refresh-banner section"><span class="refresh-dot refresh-skipped"></span><span><strong>No scheduled refresh has been recorded yet.</strong> Latest local Zillow observation: {{ latest_zhvi_date.strftime('%b %d, %Y') if latest_zhvi_date else 'not loaded' }}.</span></div>{% endif %}
 
-<div class="section">
-  <h2>Top-scoring regions</h2>
-  {% if top_scores %}
-  <div class="card">
-    <table>
-      <thead><tr><th>Region</th><th>Score</th><th>Label</th><th>Predicted 12mo appreciation</th></tr></thead>
-      <tbody>
-        {% for score, region in top_scores %}
-        <tr>
-          <td><a href="{{ url_for('markets.region_detail', region_id=region.id) }}">{{ region.name }}</a></td>
-          <td>{{ "%.0f"|format(score.score) }}</td>
-          <td><span class="badge badge-{{ score.label.value }}">{{ score.label.value|capitalize }}</span></td>
-          <td>{{ "%.1f"|format(score.predicted_appreciation_12mo * 100) }}%</td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-  {% else %}
-  <div class="card empty-state">
-    No investment scores yet. Once market data is ingested, run <code>flask train-model</code> then <code>flask score-regions</code>.
-  </div>
-  {% endif %}
-</div>
+{% set incomplete_steps = onboarding_steps|rejectattr('complete')|list %}
+{% if incomplete_steps %}<section class="card section onboarding-card"><div class="section-heading"><div><p class="eyebrow">GET STARTED</p><h2>Build your first private decision workflow</h2></div><span class="badge badge-monitor">{{ onboarding_steps|length - incomplete_steps|length }}/{{ onboarding_steps|length }} complete</span></div><p class="text-muted">Each step stays in your workspace. Missing data remains visible rather than being filled with assumptions.</p><div class="onboarding-steps">{% for step in onboarding_steps %}<div class="onboarding-step{{ ' complete' if step.complete else '' }}"><div><strong>{{ step.title }}</strong><span>{{ step.detail }}</span></div>{% if step.complete %}<span class="badge badge-focus">Complete</span>{% else %}<a class="btn btn-secondary" href="{{ step.url }}">{{ step.action }}</a>{% endif %}</div>{% endfor %}</div></section>{% endif %}
 
-<div class="grid grid-cols-3">
-  <a class="card-link" href="{{ url_for('markets.index') }}">
-    <div class="card"><h3>Browse Markets</h3><p class="text-muted">Explore home value trends and economic factors by state, metro, or county.</p></div>
-  </a>
-  <a class="card-link" href="{{ url_for('listings.index') }}">
-    <div class="card"><h3>Manage Listings</h3><p class="text-muted">Track specific homes you're considering and compare lender scenarios.</p></div>
-  </a>
-  <a class="card-link" href="{{ url_for('investment.index') }}">
-    <div class="card"><h3>Investment Scores</h3><p class="text-muted">See which regions the model rates as strong appreciation candidates.</p></div>
-  </a>
+<section class="section">
+  <div class="section-heading"><div><p class="eyebrow">AGENT COMMAND CENTER</p><h2>Today’s operating picture</h2></div><a class="btn btn-secondary" href="{{ url_for('workspace.tasks') }}">Open action items</a></div>
+  <div class="grid grid-cols-4"><a class="card card-link" href="{{ url_for('workspace.clients') }}"><div class="stat-tile"><div class="stat-label">Active client matters</div><div class="stat-value">{{ active_client_count }}</div><div class="stat-sub">Private cases in progress</div></div></a><a class="card card-link" href="{{ url_for('listings.pipeline') }}"><div class="stat-tile"><div class="stat-label">Listings under review</div><div class="stat-value">{{ listing_count }}</div><div class="stat-sub">Property research records</div></div></a><a class="card card-link" href="{{ url_for('workspace.tasks') }}"><div class="stat-tile"><div class="stat-label">Open action items</div><div class="stat-value">{{ open_action_count }}</div><div class="stat-sub">Dated next steps</div></div></a><a class="card card-link" href="{{ url_for('workspace.review_queue') }}"><div class="stat-tile"><div class="stat-label">Overdue actions</div><div class="stat-value">{{ overdue_action_count }}</div><div class="stat-sub">{{ 'Needs attention' if overdue_action_count else 'All caught up' }}</div></div></a><a class="card card-link" href="{{ url_for('intelligence.coverage') }}"><div class="stat-tile"><div class="stat-label">Market data readiness</div><div class="stat-value">{{ data_readiness.ready_sources }}/{{ data_readiness.total_sources }}</div><div class="stat-sub">{{ data_readiness.status_label }} · {{ data_readiness.attention_sources }} attention · {{ data_readiness.unassessed_sources }} unassessed</div></div></a></div>
+  <div class="card section"><div class="section-heading"><div><p class="eyebrow">NEXT UP</p><h2>Upcoming follow-ups</h2></div><a href="{{ url_for('workspace.new_task') }}">+ Add action item</a></div>{% if upcoming_actions %}<div class="evidence-list">{% for item in upcoming_actions %}<div><strong><a href="{{ url_for('workspace.task_detail', action_item_id=item.id) }}">{{ item.title }}</a></strong><span>{% if item.due_on < today %}Overdue since {{ item.due_on }}{% elif item.due_on == today %}Due today{% else %}Due {{ item.due_on }}{% endif %} · {{ item.priority.value }} priority{% if item.client_matter %} · {{ item.client_matter.display_name }}{% endif %}{% if item.listing %} · {{ item.listing.full_address }}{% endif %}</span></div>{% endfor %}</div>{% else %}<p class="text-muted">No open follow-ups. Add a dated action item from a client matter, listing, or the task board.</p>{% endif %}</div>
+</section>
+
+<section class="section">
+  <div class="section-heading"><div><p class="eyebrow">OPPORTUNITY RANKING</p><h2>Metros to investigate first</h2></div><a href="{{ url_for('markets.index', level='metro') }}">Explore all markets →</a></div>
+  {% if snapshots %}<div class="card table-scroll"><table><thead><tr><th>Market</th><th>Recommendation</th><th>Opportunity</th><th>Confidence</th><th>Growth</th><th>Risk resilience</th><th>Data status</th></tr></thead><tbody>
+  {% for snapshot in snapshots %}<tr><td><a href="{{ url_for('markets.region_detail', region_id=snapshot.region.id) }}">{{ snapshot.region.name }}</a><span class="table-sub">{{ snapshot.region.state_abbr or 'United States' }}</span></td><td><span class="badge badge-{{ snapshot.recommendation.value }}">{{ snapshot.recommendation.value|capitalize }}</span></td><td>{{ "%.0f"|format(snapshot.opportunity_score) }}<span class="table-sub">/100</span></td><td>{{ "%.0f"|format(snapshot.confidence_score) }}%</td><td>{{ "%.0f"|format(snapshot.growth_score) }}</td><td>{{ "%.0f"|format(snapshot.risk_score) }}</td><td>{{ snapshot.freshness_days }}d old</td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="card empty-state"><h3>Market intelligence appears here after data is loaded.</h3><p>Load Zillow, FRED, and Census data to create transparent area scorecards.</p></div>{% endif %}
+</section>
+
+<div class="grid grid-cols-2 section">
+  <section class="card"><div class="section-heading"><div><p class="eyebrow">YOUR WATCHLIST</p><h2>Areas you’re tracking</h2></div></div>
+  {% if saved_areas %}<div class="watchlist">{% for saved in saved_areas %}<a class="watchlist-row" href="{{ url_for('markets.region_detail', region_id=saved.region_id) }}"><span><strong>{{ saved.region.name }}</strong><small>{{ saved.status.value|capitalize }}{% if saved.notes %} · {{ saved.notes|truncate(60) }}{% endif %}</small></span><span>→</span></a>{% endfor %}</div>{% else %}<p class="text-muted">Save an area from its market brief to build your private research queue.</p>{% endif %}</section>
+  <section class="card"><p class="eyebrow">UNDERWRITE A PROPERTY</p><h2>Connect a market decision to a deal.</h2><p class="text-muted">Keep candidate homes and lender scenarios separate from market selection, but one click away when you’re ready.</p><a class="btn btn-secondary" href="{{ url_for('listings.index') }}">Open property underwriting</a><p class="table-sub">{{ listing_count }} private listing{{ '' if listing_count == 1 else 's' }} saved</p></section>
 </div>
+<section class="card section"><div class="section-heading"><div><p class="eyebrow">REVIEW QUEUE</p><h2>Keep your research current</h2></div><a class="btn btn-secondary" href="{{ url_for('workspace.review_queue') }}">Open review queue{% if review_count %} ({{ review_count }}){% endif %}</a></div><p class="text-muted">Review saved areas, unresolved listings, and data-source warnings before the next decision.</p></section>
 {% endblock %}

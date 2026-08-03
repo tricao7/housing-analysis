@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 
 from app.extensions import db
 from app.ml import model_registry
-from app.ml.features import FEATURE_COLUMNS, build_feature_frame
+from app.ml.features import build_feature_frame
 from app.models import InvestmentLabel, InvestmentScore
 
 # Percentile-of-historical-outcomes thresholds for the Good/Neutral/Caution label. A score of
@@ -26,16 +26,17 @@ def score_all_regions(model_artifact_path: str) -> int:
     artifact = model_registry.load(model_artifact_path)
     model = artifact["model"]
     fill_values = pd.Series(artifact["fill_values"])
+    feature_columns: list[str] = artifact["feature_columns"]
     sorted_label_sample: np.ndarray = artifact["sorted_label_sample"]
     model_version = artifact["model_version"]
 
     features = build_feature_frame()
     latest_rows = features.sort_values("as_of_date").groupby("region_id", as_index=False).tail(1)
 
-    X = latest_rows[FEATURE_COLUMNS].fillna(fill_values)
+    X = latest_rows[feature_columns].fillna(fill_values)
     predictions = model.predict(X)
 
-    top_factors = _top_factors(model)
+    top_factors = _top_factors(model, feature_columns)
 
     score_rows = []
     for (_, row), predicted_appreciation in zip(latest_rows.iterrows(), predictions):
@@ -69,14 +70,14 @@ def _label_for_score(score: float) -> InvestmentLabel:
     return InvestmentLabel.NEUTRAL
 
 
-def _top_factors(model) -> list[dict]:
+def _top_factors(model, feature_columns: list[str]) -> list[dict]:
     """Global feature-importance ranking (not a per-region explanation -- the model doesn't
     produce per-instance attributions without a SHAP-style add-on this app doesn't include),
     but still a legitimate, honest summary of what the model weights most heavily overall."""
     importances = model.feature_importances_
     order = np.argsort(importances)[::-1][:TOP_FACTORS_COUNT]
     return [
-        {"feature": FEATURE_COLUMNS[i], "contribution": float(importances[i])}
+        {"feature": feature_columns[i], "contribution": float(importances[i])}
         for i in order
     ]
 

@@ -5,7 +5,7 @@
 <div class="page-header">
   <div>
     <h1>Markets</h1>
-    <p>Browse states, metros, and counties covered by the ingested Zillow/FRED/Census data.</p>
+    <p>Compare metros and ZIPs using transparent, dated public-market evidence.</p>
   </div>
 </div>
 
@@ -26,22 +26,27 @@
   <button class="btn btn-primary" type="submit">Filter</button>
 </form>
 
-<div class="card section">
+<form class="card section" method="get" action="{{ url_for('markets.compare') }}">
   {% if regions %}
   <table>
-    <thead><tr><th>Name</th><th>Type</th><th>State</th></tr></thead>
+    <thead><tr><th>Compare</th><th>Name</th><th>Type</th><th>State</th><th>Opportunity</th><th>Confidence</th><th>Recommendation</th></tr></thead>
     <tbody>
       {% for region in regions %}
-      <tr>
+      {% set snapshot = snapshot_by_region.get(region.id) %}<tr>
+        <td>{% if snapshot %}<input type="checkbox" name="region_id" value="{{ region.id }}" aria-label="Compare {{ region.name }}">{% else %}—{% endif %}</td>
         <td><a href="{{ url_for('markets.region_detail', region_id=region.id) }}">{{ region.name }}</a></td>
         <td>{{ region.region_level.value|capitalize }}</td>
         <td>{{ region.state_abbr or '—' }}</td>
+        <td>{{ "%.0f"|format(snapshot.opportunity_score) if snapshot else '—' }}</td>
+        <td>{{ "%.0f"|format(snapshot.confidence_score) ~ '%' if snapshot else '—' }}</td>
+        <td>{% if snapshot %}<span class="badge badge-{{ snapshot.recommendation.value }}">{{ snapshot.recommendation.value|capitalize }}</span>{% else %}—{% endif %}</td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  <div style="margin-top:16px; display:flex; align-items:center; gap:12px;"><button class="btn btn-secondary" type="submit">Compare selected markets</button><span class="text-muted">Select 2–4 {{ level_filter or 'like-for-like' }} markets with scorecards.</span></div>
   {% else %}
   <div class="empty-state">No regions found. Run <code>flask ingest-zillow</code> to load data.</div>
   {% endif %}
-</div>
+</form>
 {% endblock %}

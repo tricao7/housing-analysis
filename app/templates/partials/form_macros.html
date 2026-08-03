@@ -3,9 +3,11 @@
 {% macro field(f) %}
 <div class="form-field">
   {{ f.label }}
-  {{ f(**kwargs) }}
   {% if f.errors %}
-  <p class="form-errors">{{ f.errors|join(' ') }}</p>
+  {{ f(aria_describedby=f.id ~ '-errors', aria_invalid='true', **kwargs) }}
+  <p id="{{ f.id }}-errors" class="form-errors" role="alert">{{ f.errors|join(' ') }}</p>
+  {% else %}
+  {{ f(**kwargs) }}
   {% endif %}
 </div>
 {% endmacro %}

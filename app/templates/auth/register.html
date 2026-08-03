@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Create account · Housing Intelligence{% endblock %}
+{% block content %}
+<div class="auth-card card">
+  <p class="eyebrow">PRIVATE WORKSPACE</p><h1>Start your market workspace</h1><p class="text-muted">Save researched areas, decision notes, and reproducible briefs.</p>
+  <form method="post" class="form-grid">{{ form.hidden_tag() }}
+    <div class="form-field">{{ form.display_name.label }}{{ form.display_name(autocomplete="name") }}{% for error in form.display_name.errors %}<p class="form-errors">{{ error }}</p>{% endfor %}</div>
+    <div class="form-field">{{ form.email.label }}{{ form.email(autocomplete="email") }}{% for error in form.email.errors %}<p class="form-errors">{{ error }}</p>{% endfor %}</div>
+    <div class="form-field">{{ form.password.label }}{{ form.password(autocomplete="new-password") }}<p class="text-muted">Use at least 12 characters.</p>{% for error in form.password.errors %}<p class="form-errors">{{ error }}</p>{% endfor %}</div>
+    <button class="btn btn-primary" type="submit">Create account</button>
+  </form>
+  <p class="text-muted">Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>.</p>
+</div>
+{% endblock %}

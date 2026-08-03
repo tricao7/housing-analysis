@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "partials/form_macros.html" as forms %}
+{% block title %}Import Rental Comparables · Housing Intelligence{% endblock %}
+
+{% block content %}
+<div class="page-header"><div><h1>Import rental comparables</h1><p>{{ listing.full_address }}</p></div><a class="btn btn-secondary" href="{{ url_for('listings.download_rent_comp_template', listing_id=listing.id) }}">Download CSV template</a></div>
+<section class="card section">
+  <p class="text-muted">Import an agent-vetted CSV export. The file is validated as a whole; if any row is invalid, nothing is saved. Re-importing the same valid file skips identical rows.</p>
+  <form method="post" enctype="multipart/form-data" class="form-grid">{{ form.hidden_tag() }}{{ forms.field(form.csv_file, accept=".csv,text/csv") }}{{ forms.field(form.default_source_label, placeholder="MLS or broker CSV export") }}<div class="form-field"><label>&nbsp;</label><button class="btn btn-primary" type="submit">Validate and import</button></div></form>
+</section>
+
+<section class="card section">
+  <h2>Required CSV columns</h2>
+  <p><code>address_label, city, state, property_type, bedrooms, square_feet, monthly_rent, observed_on</code></p>
+  <p class="text-muted">Optional columns: <code>postal_code, bathrooms, source_label, source_url, notes, monthly_adjustment, adjustment_notes</code>. Dates use <code>YYYY-MM-DD</code> or <code>MM/DD/YYYY</code>. The form’s default source is used when a row has no <code>source_label</code>. A non-zero adjustment requires <code>adjustment_notes</code>; source links improve the evidence-quality record but do not replace comp review.</p>
+  <p class="disclaimer">Do not include owner, tenant, phone, email, or contact-enrichment data. The import limit is 1,000 rows and 2 MB.</p>
+</section>
+
+{% if import_result %}
+<section class="card section">
+  <h2>Validation result</h2>
+  <p>{{ import_result.rows|length }} valid row{{ 's' if import_result.rows|length != 1 else '' }} · {{ import_result.errors|length }} error{{ 's' if import_result.errors|length != 1 else '' }}</p>
+  {% if import_result.errors %}<div class="form-errors">{% for error in import_result.errors %}<p>{{ error }}</p>{% endfor %}</div>{% endif %}
+  {% if import_result.rows %}<div class="table-scroll"><table><thead><tr><th>Row</th><th>Comparable</th><th>Rent</th><th>Observed</th><th>Source</th></tr></thead><tbody>{% for row in import_result.rows[:10] %}<tr><td>{{ row.row_number }}</td><td>{{ row.values.address_label }}</td><td>${{ '{:,.0f}'.format(row.values.monthly_rent) }}</td><td>{{ row.values.observed_on }}</td><td>{{ row.values.source_label }}</td></tr>{% endfor %}</tbody></table></div>{% if import_result.rows|length > 10 %}<p class="text-muted">Preview shows the first 10 valid rows.</p>{% endif %}{% endif %}
+</section>
+{% endif %}
+{% endblock %}

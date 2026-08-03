@@ -9,16 +9,34 @@
   </div>
 </div>
 
+<form class="card" method="get" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
+  <div class="form-field" style="min-width:220px;">
+    <label for="q">Search by name</label>
+    <input type="text" id="q" name="q" value="{{ search }}" placeholder="e.g. Los Angeles">
+  </div>
+  <div class="form-field">
+    <label for="level">Region type</label>
+    <select id="level" name="level">
+      <option value="">All</option>
+      {% for level in region_levels %}
+      <option value="{{ level.value }}" {{ 'selected' if level_filter == level.value else '' }}>{{ level.value|capitalize }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="btn btn-primary" type="submit">Filter</button>
+</form>
+
 {% if rows %}
 <div class="card">
   <table>
-    <thead><tr><th>Region</th><th>Score</th><th>Label</th><th>Predicted 12mo appreciation</th><th>As of</th></tr></thead>
+    <thead><tr><th>Label</th><th>Score</th><th>Region</th><th>State</th><th>Predicted 12mo appreciation</th><th>As of</th></tr></thead>
     <tbody>
       {% for row in rows %}
       <tr>
-        <td><a href="{{ url_for('investment.region_score', region_id=row.Region.id) }}">{{ row.Region.name }}</a></td>
-        <td>{{ "%.0f"|format(row.score) }}</td>
         <td><span class="badge badge-{{ row.label.value }}">{{ row.label.value|capitalize }}</span></td>
+        <td>{{ "%.0f"|format(row.score) }}</td>
+        <td><a href="{{ url_for('investment.region_score', region_id=row.Region.id) }}">{{ row.Region.name }}</a></td>
+        <td>{{ row.Region.state_abbr or '—' }}</td>
         <td>{{ "%.1f"|format(row.predicted_appreciation_12mo * 100) }}%</td>
         <td>{{ row.as_of_date }}</td>
       </tr>
